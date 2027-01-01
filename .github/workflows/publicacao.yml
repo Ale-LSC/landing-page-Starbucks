@@ -1,0 +1,30 @@
+# Testa o site a cada mudança. Na main, a Vercel só promove a nova versão
+# para o endereço oficial depois que o job "Testar site" passa.
+name: Publicação
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicacao-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  testar:
+    name: Testar site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar o Playwright
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.55.0
+      - name: Abrir o site no Chrome e procurar falhas
+        run: node .github/scripts/testar-site.mjs
